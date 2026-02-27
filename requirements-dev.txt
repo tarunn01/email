@@ -1,0 +1,19 @@
+# Email Service - Development Dependencies
+# Install with: pip install -r requirements-dev.txt
+
+# Include all production dependencies
+-r requirements.txt
+
+# === Code Quality ===
+black==24.10.0              # Code formatter
+ruff==0.8.2                 # Fast linter (replaces flake8, isort)
+mypy==1.13.0                # Static type checker
+
+# === Testing ===
+pytest-xdist==3.5.0         # Parallel test execution
+factory-boy==3.3.1          # Test data factories
+faker==33.1.0               # Fake data generation
+
+# === Debugging ===
+ipython==8.30.0             # Better Python REPL
+rich==13.9.4                # Pretty console output

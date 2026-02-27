@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campaigns - Email Service Test Harness</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+
+        h2 {
+            color: #555;
+            margin-top: 30px;
+        }
+
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input,
+        textarea,
+        select {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        textarea {
+            min-height: 100px;
+            font-family: monospace;
+        }
+
+        button {
+            background: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        button.success {
+            background: #28a745;
+        }
+
+        button.warning {
+            background: #ffc107;
+            color: #333;
+        }
+
+        button.danger {
+            background: #dc3545;
+        }
+
+        .response {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 15px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 13px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .response.success {
+            border-color: #28a745;
+            background: #d4edda;
+        }
+
+        .response.error {
+            border-color: #dc3545;
+            background: #f8d7da;
+        }
+
+        .nav {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .nav a {
+            padding: 8px 16px;
+            background: #e9ecef;
+            text-decoration: none;
+            color: #333;
+            border-radius: 4px;
+        }
+
+        .nav a:hover {
+            background: #dee2e6;
+        }
+
+        .nav a.active {
+            background: #007bff;
+            color: white;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: #666;
+            margin-top: -10px;
+            margin-bottom: 15px;
+        }
+
+        .campaign-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .campaign-list li {
+            padding: 15px;
+            border: 1px solid #ddd;
+            margin-bottom: 10px;
+            border-radius: 4px;
+        }
+
+        .campaign-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status-draft {
+            background: #e9ecef;
+        }
+
+        .status-sending {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .status-completed {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-paused {
+            background: #fff3cd;
+            color: #856404;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>📮 Email Campaigns</h1>
+
+    <div class="warning">
+        ⚠️ <strong>TEST HARNESS</strong> - For development testing only.
+    </div>
+
+    <nav class="nav">
+        <a href="index.html">Send Email</a>
+        <a href="templates.html">Templates</a>
+        <a href="campaigns.html" class="active">Campaigns</a>
+        <a href="status.html">Check Status</a>
+    </nav>
+
+    <!-- API Configuration -->
+    <div class="card">
+        <h2>🔑 API Configuration</h2>
+        <label for="apiUrl">API Base URL</label>
+        <input type="text" id="apiUrl" value="http://localhost:8000">
+
+        <label for="apiKey">API Key</label>
+        <input type="text" id="apiKey" value="dev-api-key-change-me">
+    </div>
+
+    <!-- List Campaigns -->
+    <div class="card">
+        <h2>📋 Existing Campaigns</h2>
+        <button onclick="loadCampaigns()">Refresh List</button>
+        <ul id="campaignList" class="campaign-list">
+            <li>Click "Refresh List" to load campaigns</li>
+        </ul>
+    </div>
+
+    <!-- Create Campaign -->
+    <div class="card">
+        <h2>➕ Create New Campaign</h2>
+
+        <label for="campaignName">Campaign Name *</label>
+        <input type="text" id="campaignName" placeholder="February Newsletter">
+
+        <label for="campaignSubject">Email Subject *</label>
+        <input type="text" id="campaignSubject" placeholder="Our February Update - {{ first_name }}">
+
+        <label for="campaignTemplateId">Template ID *</label>
+        <input type="text" id="campaignTemplateId" placeholder="Paste template UUID here">
+        <p class="hint">Create a template first in the Templates page</p>
+
+        <label for="campaignRecipients">Recipients (JSON Array) *</label>
+        <textarea id="campaignRecipients" placeholder='[
+  {"email": "user1@example.com", "context_data": {"first_name": "John"}},
+  {"email": "user2@example.com", "context_data": {"first_name": "Jane"}}
+]'></textarea>
+        <p class="hint">Each recipient can have personalization data</p>
+
+        <button onclick="createCampaign()">Create Campaign</button>
+        <div id="createResult" class="response" style="display:none;"></div>
+    </div>
+
+    <!-- Campaign Actions -->
+    <div class="card">
+        <h2>⚡ Campaign Actions</h2>
+
+        <label for="actionCampaignId">Campaign ID</label>
+        <input type="text" id="actionCampaignId" placeholder="Paste campaign UUID">
+
+        <button class="success" onclick="startCampaign()">▶️ Start</button>
+        <button class="warning" onclick="pauseCampaign()">⏸️ Pause</button>
+        <button onclick="getCampaignStats()">📊 Get Stats</button>
+
+        <div id="actionResult" class="response" style="display:none;"></div>
+    </div>
+
+    <script>
+        function getConfig() {
+            return {
+                baseUrl: document.getElementById('apiUrl').value.replace(/\/$/, ''),
+                apiKey: document.getElementById('apiKey').value,
+            };
+        }
+
+        async function apiCall(endpoint, method = 'GET', body = null) {
+            const config = getConfig();
+            const options = {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-API-Key': config.apiKey,
+                },
+            };
+
+            if (body) {
+                options.body = JSON.stringify(body);
+            }
+
+            const response = await fetch(`${config.baseUrl}${endpoint}`, options);
+            const data = await response.json();
+
+            return { ok: response.ok, status: response.status, data };
+        }
+
+        function showResult(elementId, result) {
+            const el = document.getElementById(elementId);
+            el.style.display = 'block';
+            el.className = 'response ' + (result.ok ? 'success' : 'error');
+            el.textContent = JSON.stringify(result.data, null, 2);
+        }
+
+        function getStatusClass(status) {
+            const classes = {
+                'draft': 'status-draft',
+                'sending': 'status-sending',
+                'completed': 'status-completed',
+                'paused': 'status-paused',
+            };
+            return classes[status] || '';
+        }
+
+        async function loadCampaigns() {
+            try {
+                const result = await apiCall('/api/v1/campaigns/');
+                const list = document.getElementById('campaignList');
+
+                if (result.ok && result.data.campaigns) {
+                    if (result.data.campaigns.length === 0) {
+                        list.innerHTML = '<li>No campaigns found. Create one below.</li>';
+                    } else {
+                        list.innerHTML = result.data.campaigns.map(c => `
+                            <li>
+                                <div class="campaign-header">
+                                    <strong>${c.name}</strong>
+                                    <span class="status-badge ${getStatusClass(c.status)}">${c.status}</span>
+                                </div>
+                                <div>Subject: ${c.subject}</div>
+                                <div>Recipients: ${c.total_recipients} | Sent: ${c.sent_count} | Delivered: ${c.delivered_count}</div>
+                                <div><code style="font-size: 11px;">ID: ${c.id}</code></div>
+                            </li>
+                        `).join('');
+                    }
+                } else {
+                    list.innerHTML = `<li style="color:red;">Error: ${JSON.stringify(result.data)}</li>`;
+                }
+            } catch (error) {
+                document.getElementById('campaignList').innerHTML =
+                    `<li style="color:red;">Error: ${error.message}</li>`;
+            }
+        }
+
+        async function createCampaign() {
+            const name = document.getElementById('campaignName').value;
+            const subject = document.getElementById('campaignSubject').value;
+            const templateId = document.getElementById('campaignTemplateId').value;
+            const recipientsStr = document.getElementById('campaignRecipients').value;
+
+            if (!name || !subject || !templateId || !recipientsStr) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            let recipients;
+            try {
+                recipients = JSON.parse(recipientsStr);
+            } catch (e) {
+                alert('Invalid JSON in Recipients field');
+                return;
+            }
+
+            const body = {
+                name,
+                subject,
+                template_id: templateId,
+                recipient_list: recipients,
+            };
+
+            try {
+                const result = await apiCall('/api/v1/campaigns/', 'POST', body);
+                showResult('createResult', result);
+                if (result.ok) loadCampaigns();
+            } catch (error) {
+                showResult('createResult', { ok: false, data: { error: error.message } });
+            }
+        }
+
+        async function startCampaign() {
+            const campaignId = document.getElementById('actionCampaignId').value;
+            if (!campaignId) {
+                alert('Please enter a Campaign ID');
+                return;
+            }
+
+            try {
+                const result = await apiCall(`/api/v1/campaigns/${campaignId}/start`, 'POST');
+                showResult('actionResult', result);
+                if (result.ok) loadCampaigns();
+            } catch (error) {
+                showResult('actionResult', { ok: false, data: { error: error.message } });
+            }
+        }
+
+        async function pauseCampaign() {
+            const campaignId = document.getElementById('actionCampaignId').value;
+            if (!campaignId) {
+                alert('Please enter a Campaign ID');
+                return;
+            }
+
+            try {
+                const result = await apiCall(`/api/v1/campaigns/${campaignId}/pause`, 'POST');
+                showResult('actionResult', result);
+                if (result.ok) loadCampaigns();
+            } catch (error) {
+                showResult('actionResult', { ok: false, data: { error: error.message } });
+            }
+        }
+
+        async function getCampaignStats() {
+            const campaignId = document.getElementById('actionCampaignId').value;
+            if (!campaignId) {
+                alert('Please enter a Campaign ID');
+                return;
+            }
+
+            try {
+                const result = await apiCall(`/api/v1/campaigns/${campaignId}/stats`);
+                showResult('actionResult', result);
+            } catch (error) {
+                showResult('actionResult', { ok: false, data: { error: error.message } });
+            }
+        }
+
+        // Load/save config
+        window.addEventListener('load', () => {
+            const saved = localStorage.getItem('emailServiceConfig');
+            if (saved) {
+                const config = JSON.parse(saved);
+                document.getElementById('apiUrl').value = config.baseUrl;
+                document.getElementById('apiKey').value = config.apiKey;
+            }
+        });
+
+        window.addEventListener('beforeunload', () => {
+            localStorage.setItem('emailServiceConfig', JSON.stringify(getConfig()));
+        });
+    </script>
+</body>
+
+</html>

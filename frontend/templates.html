@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Templates - Email Service Test Harness</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        h1 { color: #333; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
+        h2 { color: #555; margin-top: 30px; }
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        textarea { min-height: 100px; resize: vertical; font-family: monospace; }
+        button {
+            background: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        button:hover { background: #0056b3; }
+        button.secondary { background: #6c757d; }
+        button.danger { background: #dc3545; }
+        .response {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 15px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 13px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .response.success { border-color: #28a745; background: #d4edda; }
+        .response.error { border-color: #dc3545; background: #f8d7da; }
+        .nav {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .nav a {
+            padding: 8px 16px;
+            background: #e9ecef;
+            text-decoration: none;
+            color: #333;
+            border-radius: 4px;
+        }
+        .nav a:hover { background: #dee2e6; }
+        .nav a.active { background: #007bff; color: white; }
+        .template-list {
+            list-style: none;
+            padding: 0;
+        }
+        .template-list li {
+            padding: 10px;
+            border: 1px solid #ddd;
+            margin-bottom: 5px;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .template-list li:hover { background: #f8f9fa; }
+        .hint {
+            font-size: 12px;
+            color: #666;
+            margin-top: -10px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <h1>📝 Email Templates</h1>
+    
+    <div class="warning">
+        ⚠️ <strong>TEST HARNESS</strong> - For development testing only.
+    </div>
+
+    <nav class="nav">
+        <a href="index.html">Send Email</a>
+        <a href="templates.html" class="active">Templates</a>
+        <a href="campaigns.html">Campaigns</a>
+        <a href="status.html">Check Status</a>
+    </nav>
+
+    <!-- API Configuration -->
+    <div class="card">
+        <h2>🔑 API Configuration</h2>
+        <label for="apiUrl">API Base URL</label>
+        <input type="text" id="apiUrl" value="http://localhost:8000">
+        
+        <label for="apiKey">API Key</label>
+        <input type="text" id="apiKey" value="dev-api-key-change-me">
+    </div>
+
+    <!-- List Templates -->
+    <div class="card">
+        <h2>📋 Existing Templates</h2>
+        <button onclick="loadTemplates()">Refresh List</button>
+        <ul id="templateList" class="template-list">
+            <li>Click "Refresh List" to load templates</li>
+        </ul>
+    </div>
+
+    <!-- Create Template -->
+    <div class="card">
+        <h2>➕ Create New Template</h2>
+        
+        <label for="templateName">Template Name (slug) *</label>
+        <input type="text" id="templateName" placeholder="welcome_email">
+        <p class="hint">Use lowercase with underscores, e.g., "newsletter_monthly"</p>
+        
+        <label for="templateSubject">Subject Line *</label>
+        <input type="text" id="templateSubject" placeholder="Welcome, {{ first_name }}!">
+        <p class="hint">Use {{ variable_name }} for dynamic content</p>
+        
+        <label for="templateHtml">HTML Content *</label>
+        <textarea id="templateHtml" placeholder="<h1>Hello {{ first_name }}!</h1>
+<p>Welcome to {{ company_name }}.</p>
+<p>Your account is ready.</p>"></textarea>
+        
+        <label for="templateText">Plain Text Content</label>
+        <textarea id="templateText" placeholder="Hello {{ first_name }}!
+
+Welcome to {{ company_name }}.
+Your account is ready."></textarea>
+        
+        <label for="templateDescription">Description (internal use)</label>
+        <input type="text" id="templateDescription" placeholder="Welcome email sent to new users">
+        
+        <button onclick="createTemplate()">Create Template</button>
+        <div id="createResult" class="response" style="display:none;"></div>
+    </div>
+
+    <!-- Preview Template -->
+    <div class="card">
+        <h2>👁️ Preview Template</h2>
+        
+        <label for="previewTemplateId">Template ID</label>
+        <input type="text" id="previewTemplateId" placeholder="Paste template UUID here">
+        
+        <label for="previewContext">Context Variables (JSON)</label>
+        <textarea id="previewContext" placeholder='{"first_name": "John", "company_name": "Acme Inc"}'></textarea>
+        
+        <button onclick="previewTemplate()">Preview</button>
+        <div id="previewResult" class="response" style="display:none;"></div>
+    </div>
+
+    <script>
+        function getConfig() {
+            return {
+                baseUrl: document.getElementById('apiUrl').value.replace(/\/$/, ''),
+                apiKey: document.getElementById('apiKey').value,
+            };
+        }
+
+        async function apiCall(endpoint, method = 'GET', body = null) {
+            const config = getConfig();
+            const options = {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-API-Key': config.apiKey,
+                },
+            };
+            
+            if (body) {
+                options.body = JSON.stringify(body);
+            }
+            
+            const response = await fetch(`${config.baseUrl}${endpoint}`, options);
+            const data = await response.json();
+            
+            return { ok: response.ok, status: response.status, data };
+        }
+
+        function showResult(elementId, result) {
+            const el = document.getElementById(elementId);
+            el.style.display = 'block';
+            el.className = 'response ' + (result.ok ? 'success' : 'error');
+            el.textContent = JSON.stringify(result.data, null, 2);
+        }
+
+        async function loadTemplates() {
+            try {
+                const result = await apiCall('/api/v1/templates/');
+                const list = document.getElementById('templateList');
+                
+                if (result.ok && result.data.templates) {
+                    if (result.data.templates.length === 0) {
+                        list.innerHTML = '<li>No templates found. Create one below.</li>';
+                    } else {
+                        list.innerHTML = result.data.templates.map(t => `
+                            <li>
+                                <span><strong>${t.name}</strong> - ${t.subject}</span>
+                                <code style="font-size: 11px;">${t.id}</code>
+                            </li>
+                        `).join('');
+                    }
+                } else {
+                    list.innerHTML = `<li style="color:red;">Error: ${JSON.stringify(result.data)}</li>`;
+                }
+            } catch (error) {
+                document.getElementById('templateList').innerHTML = 
+                    `<li style="color:red;">Error: ${error.message}</li>`;
+            }
+        }
+
+        async function createTemplate() {
+            const name = document.getElementById('templateName').value;
+            const subject = document.getElementById('templateSubject').value;
+            const htmlContent = document.getElementById('templateHtml').value;
+            const textContent = document.getElementById('templateText').value;
+            const description = document.getElementById('templateDescription').value;
+
+            if (!name || !subject || !htmlContent) {
+                alert('Please fill in Name, Subject, and HTML Content');
+                return;
+            }
+
+            const body = {
+                name,
+                subject,
+                html_content: htmlContent,
+            };
+            
+            if (textContent) body.text_content = textContent;
+            if (description) body.description = description;
+
+            try {
+                const result = await apiCall('/api/v1/templates/', 'POST', body);
+                showResult('createResult', result);
+                if (result.ok) loadTemplates();
+            } catch (error) {
+                showResult('createResult', { ok: false, data: { error: error.message } });
+            }
+        }
+
+        async function previewTemplate() {
+            const templateId = document.getElementById('previewTemplateId').value;
+            const contextStr = document.getElementById('previewContext').value;
+
+            if (!templateId) {
+                alert('Please enter a Template ID');
+                return;
+            }
+
+            let context = {};
+            try {
+                context = JSON.parse(contextStr || '{}');
+            } catch (e) {
+                alert('Invalid JSON in Context Variables');
+                return;
+            }
+
+            try {
+                const result = await apiCall(
+                    `/api/v1/templates/${templateId}/preview`,
+                    'POST',
+                    { context }
+                );
+                showResult('previewResult', result);
+            } catch (error) {
+                showResult('previewResult', { ok: false, data: { error: error.message } });
+            }
+        }
+
+        // Load config from localStorage
+        window.addEventListener('load', () => {
+            const saved = localStorage.getItem('emailServiceConfig');
+            if (saved) {
+                const config = JSON.parse(saved);
+                document.getElementById('apiUrl').value = config.baseUrl;
+                document.getElementById('apiKey').value = config.apiKey;
+            }
+        });
+
+        // Save config
+        window.addEventListener('beforeunload', () => {
+            localStorage.setItem('emailServiceConfig', JSON.stringify(getConfig()));
+        });
+    </script>
+</body>
+</html>

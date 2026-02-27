@@ -1,0 +1,3 @@
+# Alembic versions folder
+# Migration files are stored here
+# Run `alembic revision --autogenerate -m "description"` to create new migrations
